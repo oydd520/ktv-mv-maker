@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KTV MV 工坊</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@700;900&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #0a0d24;
+    --panel: #12173a;
+    --panel-2: #1a2150;
+    --line: #2b3474;
+    --text: #eceeff;
+    --muted: #9ba3d4;
+    --gold: #ffd23f;
+    --blue: #2f7bff;
+    --pink: #ff4d9a;
+    --green: #1fc46b;
+    --rec: #ff3b3b;
+    --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+  body { margin: 0; }
+  body {
+    background: var(--ink);
+    background-image:
+      radial-gradient(55% 35% at 0% 0%, rgba(255, 77, 154, .13), transparent 70%),
+      radial-gradient(45% 35% at 100% 8%, rgba(47, 123, 255, .15), transparent 70%);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 56px; }
+
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 18px; }
+  header h1 {
+    margin: 0; font-family: var(--serif); font-weight: 900; font-size: clamp(26px, 4vw, 34px);
+    letter-spacing: .04em; color: var(--gold);
+    text-shadow: 0 0 18px rgba(255, 210, 63, .35);
+  }
+  header p { margin: 0; color: var(--muted); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 920px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  /* CRT-style stage */
+  .stage-col { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); display: grid; gap: 12px; }
+  @media (max-width: 920px) { .stage-col { position: static; } }
+  .tv {
+    background: linear-gradient(180deg, #1b1f3f, #0e1128);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 14px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06);
+  }
+  .screen { position: relative; border-radius: 10px; overflow: hidden; background: #000; box-shadow: inset 0 0 40px rgba(0, 0, 0, .8); }
+  #stage { display: block; width: 100%; max-width: 100%; aspect-ratio: 4 / 3; height: auto; }
+  .rec-badge {
+    position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 6px;
+    font: 500 13px var(--mono); color: #fff; background: rgba(0, 0, 0, .6); padding: 3px 10px; border-radius: 999px;
+  }
+  .rec-badge::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--rec); animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  @media (prefers-reduced-motion: reduce) { .rec-badge::before { animation: none; } }
+
+  .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .transport .time { font: 500 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 96px; }
+  #seek { flex: 1 1 160px; accent-color: var(--gold); }
+
+  button, .btn {
+    font: 700 14px var(--sans); color: var(--text); background: var(--panel-2);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover, .btn:hover { border-color: #4a55a8; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, .btn:focus-within {
+    outline: 2px solid var(--gold); outline-offset: 2px;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-rec { background: #3a1024; border-color: #7a2346; color: #ffd6e4; }
+  .btn-rec[data-on="true"] { background: var(--rec); border-color: var(--rec); color: #fff; }
+  .btn-gold { background: var(--gold); border-color: var(--gold); color: #1a1400; }
+  .icon-btn { width: 40px; justify-content: center; padding-inline: 0; }
+
+  .hint { color: var(--muted); font-size: 13px; margin: 0; }
+
+  /* Control panels */
+  .controls { display: grid; gap: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
+  .panel h2 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: .08em; display: flex; align-items: center; gap: 8px; }
+  .panel h2 .step { font: 500 12px var(--mono); color: var(--gold); letter-spacing: 0; }
+
+  .scenes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .scene {
+    padding: 0; flex-direction: column; align-items: stretch; gap: 0; overflow: hidden;
+    border-radius: 10px; background: #0b0e27; font-weight: 700; font-size: 13px;
+  }
+  .scene canvas, .scene .up-art { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; }
+  .scene .up-art { display: grid; place-items: center; color: var(--muted); font-size: 26px; background: repeating-linear-gradient(135deg, #141a3d 0 8px, #10143a 8px 16px); }
+  .scene span { padding: 5px 6px; text-align: center; }
+  .scene[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); color: var(--gold); }
+  .scene input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  label.scene { position: relative; }
+
+  .field { display: grid; gap: 5px; }
+  .field > span, .row-label { font-size: 13px; color: var(--muted); font-weight: 700; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 420px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+  input[type="text"], textarea, select {
+    width: 100%; box-sizing: border-box; font: 400 15px var(--sans); color: var(--text);
+    background: #0c1030; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px;
+  }
+  textarea { min-height: 150px; resize: vertical; line-height: 1.7; }
+  input[type="range"] { width: 100%; accent-color: var(--gold); }
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  .range-row output { font: 500 13px var(--mono); color: var(--gold); min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg span { display: block; padding: 6px 14px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .seg input:checked + span { background: var(--panel-2); color: var(--gold); }
+  .seg input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: -2px; }
+
+  .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--gold); }
+
+  .voices { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+  .voices b { font-weight: 900; }
+  .v-m { color: #6aa5ff; } .v-f { color: #ff7ab4; } .v-d { color: #4fdc8e; }
+  code { font-family: var(--mono); font-size: 12px; background: #0c1030; padding: 1px 5px; border-radius: 5px; color: var(--text); }
+
+  .swatches { display: flex; gap: 8px; }
+  .swatch { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+  .swatch[aria-pressed="true"] { border-color: #fff; }
+
+  .music-block { display: grid; gap: 10px; }
+  .url-row { display: flex; gap: 8px; }
+  .url-row input { flex: 1 1 auto; min-width: 0; }
+  .yt-frame { width: 100%; max-width: 360px; aspect-ratio: 16 / 9; background: #05071a; border-radius: 10px; overflow: hidden; }
+  .yt-frame iframe, .yt-frame > div { width: 100%; height: 100%; display: block; border: 0; }
+  .file-btn { position: relative; justify-self: start; max-width: 100%; }
+  .file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .file-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seg-out { font: 500 15px var(--mono); color: var(--gold); padding-block: 8px; font-variant-numeric: tabular-nums; }
+
+  .result { display: grid; gap: 10px; }
+  .result video { width: 100%; max-width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 10px; }
+  .status { font-size: 13px; color: var(--muted); min-height: 1.4em; margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>KTV MV 工坊</h1>
+    <p>選一段風景、打上歌詞與跑馬燈，錄成 4:3 台式卡拉 OK 影片。</p>
+  </header>
+
+  <div class="layout">
+    <section class="stage-col" aria-label="預覽">
+      <div class="tv">
+        <div class="screen">
+          <canvas id="stage" width="960" height="720" aria-label="MV 預覽畫面"></canvas>
+          <div class="rec-badge" id="recBadge" hidden>REC <span id="recTime">00:00</span></div>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="icon-btn" id="playBtn" type="button" aria-label="暫停">❚❚</button>
+        <button class="icon-btn" id="restartBtn" type="button" aria-label="從頭播放">⟲</button>
+        <input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放位置">
+        <span class="time" id="timeLabel">00:00 / 00:00</span>
+        <button class="btn-rec" id="recBtn" type="button" data-on="false">● 錄製 MV</button>
+      </div>
+      <p class="hint" id="recHint">錄製會從頭即時播放一次，播完自動停止。錄製時請讓這個分頁保持在前景。</p>
+
+      <div class="panel result" id="resultPanel" hidden>
+        <h2><span class="step">完成</span>你的 MV</h2>
+        <video id="resultVideo" controls playsinline></video>
+        <div class="inline">
+          <button class="btn-gold" id="saveBtn" type="button">下載影片</button>
+          <span class="hint" id="resultMeta"></span>
+        </div>
+        <p class="status" id="saveStatus" role="status"></p>
+      </div>
+    </section>
+
+    <div class="controls">
+      <section class="panel" aria-labelledby="h-scene">
+        <h2 id="h-scene"><span class="step">1</span>風景影片</h2>
+        <div class="scenes" id="scenes"></div>
+        <label class="check"><input type="checkbox" id="vhs" checked> 復古錄影帶質感（掃描線、雜訊）</label>
+      </section>
+
+      <section class="panel" aria-labelledby="h-song">
+        <h2 id="h-song"><span class="step">2</span>歌曲與歌詞</h2>
+        <div class="grid2">
+          <label class="field"><span>歌名</span><input type="text" id="title" value="港邊的月光"></label>
+          <label class="field"><span>演唱</span><input type="text" id="singer" value="阿明 &amp; 小美"></label>
+          <label class="field"><span>作詞</span><input type="text" id="lyricist" value="林 某"></label>
+          <label class="field"><span>作曲</span><input type="text" id="composer" value="陳 某"></label>
+        </div>
+        <label class="field">
+          <span>歌詞（一行一句）</span>
+          <textarea id="lyrics" spellcheck="false">男：海風輕輕吹過了港邊
+女：你說的話我還記在心間
+男：月光灑落回家的小路
+女：一步一步都是思念
+合：今夜的月光 照著你我
+合：不管多遠 都會回來</textarea>
+        </label>
+        <div class="voices">
+          <span>句首加 <code>男：</code><b class="v-m">藍</b></span>
+          <span><code>女：</code><b class="v-f">粉紅</b></span>
+          <span><code>合：</code><b class="v-d">綠</b></span>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>未標示的句子</span>
+            <select id="defVoice">
+              <option value="m">男聲（藍）</option>
+              <option value="f">女聲（粉紅）</option>
+              <option value="d">合唱（綠）</option>
+            </select>
+          </label>
+          <label class="field"><span>每句秒數</span>
+            <span class="range-row"><input type="range" id="dur" min="2.5" max="8" step="0.5" value="4"><output id="durOut">4.0 秒</output></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-mq">
+        <h2 id="h-mq"><span class="step">3</span>跑馬燈</h2>
+        <label class="check"><input type="checkbox" id="mqOn" checked> 顯示跑馬燈</label>
+        <label class="field"><span>跑馬燈文字</span>
+          <input type="text" id="mqText" value="★ 歡迎光臨 ★ 祝 阿明 生日快樂 ★ 包廂時間剩餘 30 分鐘，續唱請洽櫃檯 ★">
+        </label>
+        <div class="inline">
+          <div class="field">
+            <span class="row-label">位置</span>
+            <div class="seg" role="radiogroup" aria-label="跑馬燈位置">
+              <label><input type="radio" name="mqPos" value="top" checked><span>上方</span></label>
+              <label><input type="radio" name="mqPos" value="bottom"><span>下方</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <span class="row-label">顏色</span>
+            <div class="swatches" id="swatches"></div>
+          </div>
+        </div>
+        <label class="field"><span>速度</span>
+          <span class="range-row"><input type="range" id="mqSpeed" min="60" max="320" step="10" value="140"><output id="mqSpeedOut">140</output></span>
+        </label>
+      </section>
+
+      <section class="panel" aria-labelledby="h-music">
+        <h2 id="h-music"><span class="step">4</span>長度與背景音樂</h2>
+        <div class="field">
+          <span class="row-label">影片長度</span>
+          <div class="seg" role="radiogroup" aria-label="影片長度">
+            <label><input type="radio" name="length" value="full" checked><span>完整歌詞</span></label>
+            <label><input type="radio" name="length" value="15"><span>15 秒</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="row-label">音樂來源</span>
+          <div class="seg" role="radiogroup" aria-label="音樂來源">
+            <label><input type="radio" name="musicSrc" value="none" checked><span>無</span></label>
+            <label><input type="radio" name="musicSrc" value="yt"><span>YouTube</span></label>
+            <label><input type="radio" name="musicSrc" value="file"><span>上傳音檔</span></label>
+          </div>
+        </div>
+
+        <div class="music-block" id="ytBlock" hidden>
+          <label class="field"><span>YouTube 網址</span>
+            <span class="url-row">
+              <input type="text" id="ytUrl" placeholder="https://www.youtube.com/watch?v=…" inputmode="url" autocomplete="off">
+              <button type="button" id="ytLoad">載入</button>
+            </span>
+          </label>
+          <div class="yt-frame"><div id="ytPlayer"></div></div>
+          <p class="hint">錄製時瀏覽器會請你分享「這個分頁」，請勾選<b>「同時分享分頁音訊」</b>才錄得到聲音。僅支援電腦版 Chrome／Edge。</p>
+        </div>
+
+        <div class="music-block" id="fileBlock" hidden>
+          <label class="btn file-btn"><input type="file" id="audioFile" accept="audio/*"><span id="audioName">選擇音檔（MP3／M4A／WAV）</span></label>
+        </div>
+
+        <div class="music-block" id="musicCommon" hidden>
+          <div class="grid2">
+            <label class="field"><span>從第幾秒開始</span>
+              <input type="text" id="musicStart" value="0:00" inputmode="numeric" autocomplete="off">
+            </label>
+            <div class="field"><span>使用片段</span><output class="seg-out" id="segOut">0:00 – 0:00</output></div>
+          </div>
+          <label class="field"><span>音量</span>
+            <span class="range-row"><input type="range" id="musicVol" min="0" max="100" step="1" value="80"><output id="musicVolOut">80%</output></span>
+          </label>
+          <label class="check"><input type="checkbox" id="musicFade" checked> 開頭淡入、結尾淡出</label>
+        </div>
+        <p class="status" id="musicStatus" role="status"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const W = 960, H = 720;
+  const SANS = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+  const SERIF = '"Noto Serif TC", "Songti TC", "PMingLiU", serif';
+  const VOICE = { m: '#1f6bff', f: '#ff3d8b', d: '#16b85a' };
+  const INTRO = 5;   // seconds of title card before the first line
+  const OUTRO = 1.5; // seconds after the last line
+
+  const $ = id => document.getElementById(id);
+  const cv = $('stage');
+  const ctx = cv.getContext('2d');
+
+  const state = {
+    scene: 'sunset',
+    vhs: true,
+    title: '', singer: '', lyricist: '', composer: '',
+    lines: [],
+    defVoice: 'm',
+    dur: 4,
+    mq: { on: true, text: '', pos: 'top', speed: 140, color: '#ffd23f' },
+    t: 0,
+    playing: true,
+  };
+
+  /* ---------- helpers ---------- */
+  function rng(seed) {
+    let s = seed % 2147483647; if (s <= 0) s += 2147483646;
+    return () => (s = s * 16807 % 2147483647) / 2147483647;
+  }
+  const spriteCache = {};
+  function glow(rgb, size = 128) {
+    const key = rgb + '|' + size;
+    if (spriteCache[key]) return spriteCache[key];
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    gr.addColorStop(0, `rgba(${rgb},1)`);
+    gr.addColorStop(0.45, `rgba(${rgb},.45)`);
+    gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.fillRect(0, 0, size, size);
+    return (spriteCache[key] = c);
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const wrap = (v, m) => ((v % m) + m) % m;
+  const fmt = s => {
+    s = Math.max(0, Math.floor(s));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  };
+
+  /* ---------- scenes ---------- */
+  const sunset = (() => {
+    const r = rng(7);
+    const clouds = Array.from({ length: 7 }, () => ({ y: 70 + r() * 230, w: 160 + r() * 280, h: 8 + r() * 14, x: r() * W, s: 5 + r() * 9 }));
+    return {
+      id: 'sunset', name: '夕陽海岸',
+      draw(c, t) {
+        const hz = H * 0.56;
+        let g = c.createLinearGradient(0, 0, 0, hz);
+        g.addColorStop(0, '#261a52'); g.addColorStop(0.45, '#a5427c'); g.addColorStop(0.8, '#ff8646'); g.addColorStop(1, '#ffcf7a');
+        c.fillStyle = g; c.fillRect(0, 0, W, hz);
+        const sx = W * 0.5, sy = hz - 36 + Math.sin(t * 0.25) * 3;
+        c.globalCompositeOperation = 'lighter';
+        c.drawImage(glow('255,160,80'), sx - 280, sy - 280, 560, 560);
+        c.globalCompositeOperation = 'source-over';
+        c.fillStyle = '#fff1c2'; c.beginPath(); c.arc(sx, sy, 60, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(110,34,86,.55)';
+        for (const cl of clouds) {
+          const x = wrap(cl.x + t * cl.s, W + cl.w * 2) - cl.w;
+          c.beginPath(); c.ellipse(x, cl.y, cl.w, cl.h, 0, 0, Math.PI * 2); c.fill();
+        }
+        g = c.createLinearGradient(0, hz, 0, H);
+        g.addColorStop(0, '#5a2a5c'); g.addColorStop(1, '#0d1030');
+        c.fillStyle = g; c.fillRect(0, hz, W, H - hz);
+        for (let y = hz + 2; y < H; y += 5) {
+          const k = (y - hz) / (H - hz);
+          const half = (40 + k * 170) * (0.6 + 0.4 * Math.sin(y * 0.13 + t * 2.2));
+          const off = Math.sin(y * 0.05 + t * 1.3) * 16 * k;
+          c.fillStyle = `rgba(255,${(190 - k * 70) | 0},110,${(0.75 * (1 - k) + 0.06).toFixed(3)})`;
+          c.fillRect(sx - half + off, y, half * 2, 2 + k * 2);
+        }
+        c.fillStyle = 'rgba(255,205,170,.16)';
+        for (let i = 0; i < 70; i++) {
+          const y = hz + 8 + ((i * 37) % 100) / 100 * (H - hz - 8);
+          const x = wrap(i * 173 + t * (8 + (i % 5) * 4), W + 80) - 40;
+          c.fillRect(x, y, 18 + (i % 7) * 6, 2);
+        }
+        c.strokeStyle = 'rgba(40,16,40,.8)'; c.lineWidth = 2.2; c.lineCap = 'round';
+        for (let i = 0; i < 3; i++) {
+          const x = wrap(t * 38 + i * 90, W + 300) - 150;
+          const y = 150 + i * 26 + Math.sin(t * 1.5 + i) * 8;
+          const f = Math.sin(t * 7 + i * 2) * 5;
+          c.beginPath(); c.moveTo(x - 11, y - f); c.quadraticCurveTo(x - 5, y - 3, x, y); c.quadraticCurveTo(x + 5, y - 3, x + 11, y - f); c.stroke();
+        }
+      },
+    };
+  })();
+
+  const peaks = (() => {
+    const r = rng(11);
+    const colors = ['#8b91b9', '#5c6492', '#343c69', '#191e3c'];
+    const layers = colors.map((color, i) => {
+      const ph = [r() * 6, r() * 6, r() * 6];
+      const base = H * (0.42 + i * 0.13), amp = 78 - i * 10;
+      const pts = [];
+      for (let x = 0; x <= W; x += 8) {
+        pts.push(base - amp * (0.6 * Math.sin(x * 0.006 + ph[0]) + 0.3 * Math.sin(x * 0.017 + ph[1]) + 0.15 * Math.sin(x * 0.041 + ph[2])));
+      }
+      const puffs = Array.from({ length: 14 }, () => ({ x: r() * W, dy: 10 + r() * 50, rad: 70 + r() * 90, s: 4 + r() * 8 + i * 3 }));
+      return { pts, color, base, puffs };
+    });
+    return {
+      id: 'peaks', name: '山嵐雲海',
+      draw(c, t) {
+        const g = c.createLinearGradient(0, 0, 0, H * 0.6);
+        g.addColorStop(0, '#2e4a86'); g.addColorStop(0.55, '#e89a7a'); g.addColorStop(1, '#ffe2b2');
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.globalCompositeOperation = 'lighter';
+        c.drawImage(glow('255,200,140'), W * 0.72 - 240, H * 0.36 - 240, 480, 480);
+        c.globalCompositeOperation = 'source-over';
+        layers.forEach((L, i) => {
+          c.fillStyle = L.color;
+          c.beginPath(); c.moveTo(0, H);
+          L.pts.forEach((y, j) => c.lineTo(j * 8, y));
+          c.lineTo(W, H); c.closePath(); c.fill();
+          if (i < 3) {
+            c.globalAlpha = 0.75 - i * 0.1;
+            for (const p of L.puffs) {
+              const x = wrap(p.x + t * p.s, W + p.rad * 2) - p.rad;
+              c.drawImage(glow('255,246,238'), x - p.rad, L.base + p.dy - p.rad * 0.5, p.rad * 2, p.rad);
+            }
+            c.globalAlpha = 1;
+          }
+        });
+      },
+    };
+  })();
+
+  const city = (() => {
+    const r = rng(23);
+    const mk = (count, minH, maxH, color) => {
+      const out = []; let x = -10;
+      while (x < W) {
+        const w = 40 + r() * 70, h = minH + r() * (maxH - minH);
+        const wins = [];
+        for (let wy = H - h + 14; wy < H - 10; wy += 16) for (let wx = x + 7; wx < x + w - 8; wx += 12) wins.push([wx, wy, (r() * 1000) | 0]);
+        out.push({ x, w, h, color, wins }); x += w + 2 + r() * 6;
+      }
+      return out;
+    };
+    const far = mk(0, 160, 330, '#1b1848');
+    const near = mk(0, 120, 380, '#0b0a24');
+    const bokeh = Array.from({ length: 26 }, () => ({
+      x: r() * W, y: 120 + r() * (H - 160), rad: 20 + r() * 50,
+      rgb: ['255,80,170', '80,220,255', '255,190,90', '170,120,255'][(r() * 4) | 0], s: 3 + r() * 8, ph: r() * 6,
+    }));
+    const drawRow = (c, row, t, lit) => {
+      for (const b of row) {
+        c.fillStyle = b.color; c.fillRect(b.x, H - b.h, b.w, b.h);
+        for (const [wx, wy, sd] of b.wins) {
+          const v = ((sd * 9301 + Math.floor(t / 4 + sd * 0.01) * 49297) % 233280) / 233280;
+          if (v < lit) continue;
+          c.fillStyle = sd % 9 === 0 ? 'rgba(120,230,255,.8)' : 'rgba(255,214,140,.82)';
+          c.fillRect(wx, wy, 6, 8);
+        }
+      }
+    };
+    return {
+      id: 'city', name: '城市夜景',
+      draw(c, t) {
+        const g = c.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#05061a'); g.addColorStop(0.55, '#1b1450'); g.addColorStop(1, '#4a1d62');
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.globalCompositeOperation = 'lighter';
+        c.globalAlpha = 0.5;
+        c.drawImage(glow('255,60,160', 256), -200, H * 0.35, W + 400, H * 0.9);
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = 'source-over';
+        drawRow(c, far, t, 0.7);
+        drawRow(c, near, t + 7, 0.55);
+        c.globalCompositeOperation = 'lighter';
+        for (const b of bokeh) {
+          const x = wrap(b.x + t * b.s, W + b.rad * 2) - b.rad;
+          c.globalAlpha = 0.35 + 0.25 * Math.sin(t * 0.8 + b.ph);
+          c.drawImage(glow(b.rgb), x - b.rad, b.y - b.rad, b.rad * 2, b.rad * 2);
+        }
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = 'source-over';
+      },
+    };
+  })();
+
+  const sakura = (() => {
+    const r = rng(31);
+    const petals = Array.from({ length: 80 }, () => ({
+      x: r() * W, y: r() * H, s: 30 + r() * 50, sw: 20 + r() * 40, rot: r() * 6, rs: (r() - 0.5) * 2, size: 6 + r() * 7, ph: r() * 6,
+      col: r() > 0.5 ? '#ffc4d8' : '#ffadc8',
+    }));
+    const blossoms = Array.from({ length: 70 }, () => {
+      const side = r() > 0.5;
+      const u = r();
+      return { x: side ? u * 380 : W - u * 360, y: 30 + r() * 150 + (side ? u : u) * 60, rad: 14 + r() * 26 };
+    });
+    return {
+      id: 'sakura', name: '櫻花飄落',
+      draw(c, t) {
+        let g = c.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#9fd2ff'); g.addColorStop(0.6, '#ffe0ec'); g.addColorStop(1, '#f7c9dc');
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.fillStyle = 'rgba(190,150,200,.45)';
+        c.beginPath(); c.moveTo(0, H);
+        for (let x = 0; x <= W; x += 20) c.lineTo(x, H * 0.66 - 40 * Math.sin(x * 0.007 + 1) - 20 * Math.sin(x * 0.02));
+        c.lineTo(W, H); c.fill();
+        c.strokeStyle = '#5b3a47'; c.lineCap = 'round';
+        c.lineWidth = 16; c.beginPath(); c.moveTo(-20, 150); c.bezierCurveTo(120, 110, 240, 60, 400, 70); c.stroke();
+        c.lineWidth = 7; c.beginPath(); c.moveTo(180, 100); c.quadraticCurveTo(250, 150, 320, 190); c.stroke();
+        c.lineWidth = 14; c.beginPath(); c.moveTo(W + 20, 110); c.bezierCurveTo(W - 120, 90, W - 220, 50, W - 380, 60); c.stroke();
+        c.lineWidth = 6; c.beginPath(); c.moveTo(W - 160, 80); c.quadraticCurveTo(W - 230, 140, W - 290, 170); c.stroke();
+        for (const b of blossoms) {
+          const sway = Math.sin(t * 0.9 + b.x) * 2;
+          c.drawImage(glow('255,168,200'), b.x - b.rad + sway, b.y - b.rad, b.rad * 2, b.rad * 2);
+        }
+        for (const p of petals) {
+          const y = wrap(p.y + t * p.s, H + 40) - 20;
+          const x = wrap(p.x + Math.sin(t * 0.8 + p.ph) * p.sw + t * 14, W + 40) - 20;
+          c.save(); c.translate(x, y); c.rotate(p.rot + t * p.rs);
+          c.scale(1, 0.45 + 0.55 * Math.abs(Math.sin(t * 1.6 + p.ph)));
+          c.fillStyle = p.col;
+          c.beginPath(); c.ellipse(0, 0, p.size, p.size * 0.62, 0, 0, Math.PI * 2); c.fill();
+          c.restore();
+        }
+      },
+    };
+  })();
+
+  const rain = (() => {
+    const r = rng(41);
+    const lights = Array.from({ length: 22 }, () => ({
+      x: r() * W, y: 180 + r() * (H - 220), rad: 30 + r() * 70, ph: r() * 6,
+      rgb: ['255,170,80', '255,80,80', '90,255,170', '255,240,210', '120,170,255'][(r() * 5) | 0],
+    }));
+    const streaks = Array.from({ length: 170 }, () => ({ x: r() * (W + 60), y: r() * H, len: 14 + r() * 26, s: 600 + r() * 500 }));
+    const drops = Array.from({ length: 46 }, () => ({ x: r() * W, y: r() * H, rad: 3 + r() * 9, v: r() < 0.3 ? 10 + r() * 30 : 0 }));
+    return {
+      id: 'rain', name: '雨夜街頭',
+      draw(c, t) {
+        const g = c.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#0b1426'); g.addColorStop(1, '#1d2c4a');
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.globalCompositeOperation = 'lighter';
+        for (const l of lights) {
+          c.globalAlpha = 0.4 + 0.2 * Math.sin(t * 0.7 + l.ph);
+          c.drawImage(glow(l.rgb), l.x - l.rad, l.y - l.rad, l.rad * 2, l.rad * 2);
+        }
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = 'source-over';
+        c.strokeStyle = 'rgba(200,220,255,.28)'; c.lineWidth = 1.2;
+        c.beginPath();
+        for (const s of streaks) {
+          const y = wrap(s.y + t * s.s, H + s.len) - s.len;
+          const x = s.x - (y / H) * 60;
+          c.moveTo(x, y); c.lineTo(x - 4, y + s.len);
+        }
+        c.stroke();
+        for (const d of drops) {
+          const y = wrap(d.y + t * d.v, H + 20) - 10;
+          c.fillStyle = 'rgba(8,16,34,.4)';
+          c.beginPath(); c.arc(d.x, y, d.rad, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1.2;
+          c.beginPath(); c.arc(d.x, y, d.rad * 0.7, Math.PI * 1.1, Math.PI * 1.6); c.stroke();
+        }
+      },
+    };
+  })();
+
+  const scenes = [sunset, peaks, city, sakura, rain];
+
+  /* ---------- uploaded footage ---------- */
+  const media = { el: null, kind: null, name: '' };
+  const uploadScene = {
+    id: 'upload', name: '我的影片',
+    draw(c, t, total) {
+      const el = media.el;
+      const ready = el && (media.kind === 'image' ? el.complete && el.naturalWidth : el.readyState >= 2);
+      if (!ready) {
+        c.fillStyle = '#0b0e27'; c.fillRect(0, 0, W, H);
+        c.fillStyle = '#9ba3d4'; c.font = `700 30px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('請上傳風景影片或照片', W / 2, H / 2 - 60);
+        c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+        return;
+      }
+      const vw = media.kind === 'image' ? el.naturalWidth : el.videoWidth;
+      const vh = media.kind === 'image' ? el.naturalHeight : el.videoHeight;
+      let s = Math.max(W / vw, H / vh);
+      if (media.kind === 'image') s *= 1 + 0.12 * clamp(t / Math.max(total, 1), 0, 1); // slow Ken Burns zoom
+      const dw = vw * s, dh = vh * s;
+      c.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    },
+  };
+
+  function currentScene() {
+    return state.scene === 'upload' ? uploadScene : scenes.find(s => s.id === state.scene) || sunset;
+  }
+  function restartMedia() {
+    if (media.kind === 'video' && media.el) { try { media.el.currentTime = 0; } catch (_) {} }
+  }
+
+  /* ---------- VHS look ---------- */
+  const scanlines = (() => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.2)';
+    for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+    const v = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.85);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
+    g.fillStyle = v; g.fillRect(0, 0, W, H);
+    return c;
+  })();
+  const noisePattern = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); const img = g.createImageData(256, 256);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return ctx.createPattern(c, 'repeat');
+  })();
+  function drawVHS(c, t) {
+    c.fillStyle = 'rgba(255,170,90,.06)'; c.fillRect(0, 0, W, H);
+    c.save();
+    c.globalAlpha = 0.07;
+    c.translate(-Math.random() * 256, -Math.random() * 256);
+    c.fillStyle = noisePattern; c.fillRect(0, 0, W + 256, H + 256);
+    c.restore();
+    const by = wrap(t * 45, H + 40) - 20;
+    c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(0, by, W, 7);
+    c.drawImage(scanlines, 0, 0);
+  }
+
+  /* ---------- text layers ---------- */
+  function timeline() {
+    if (state.len15) {
+      // 15-second clip: shorter title card, lines share whatever time is left
+      const intro = 3, outro = 0.5, n = Math.max(1, state.lines.length);
+      return { intro, dur: (15 - intro - outro) / n, total: 15 };
+    }
+    return { intro: INTRO, dur: state.dur, total: INTRO + state.lines.length * state.dur + OUTRO };
+  }
+
+  function outlinedText(c, text, x, y, fill, stroke, lw) {
+    c.lineJoin = 'round'; c.miterLimit = 2;
+    c.lineWidth = lw; c.strokeStyle = stroke; c.strokeText(text, x, y);
+    c.fillStyle = fill; c.fillText(text, x, y);
+  }
+
+  function drawTitleCard(c, t) {
+    const a = t < 0.5 ? t / 0.5 : clamp((timeline().intro - 1.2 - t) / 0.6, 0, 1);
+    if (a <= 0) return;
+    c.save(); c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    const cx = W / 2, cy = H * 0.42;
+    let size = 84;
+    c.font = `900 ${size}px ${SERIF}`;
+    const tw = c.measureText(state.title || ' ').width;
+    if (tw > W - 120) { size *= (W - 120) / tw; c.font = `900 ${size}px ${SERIF}`; }
+    c.shadowColor = 'rgba(255,210,63,.6)'; c.shadowBlur = 24;
+    outlinedText(c, state.title, cx, cy, '#ffffff', '#1a1f5c', 12);
+    c.shadowBlur = 0;
+    c.fillStyle = '#ffd23f'; c.fillRect(cx - 150, cy + 26, 300, 3);
+    if (state.singer) {
+      c.font = `700 36px ${SANS}`;
+      outlinedText(c, '演唱／' + state.singer, cx, cy + 82, '#ffffff', '#101540', 8);
+    }
+    const credits = [state.lyricist && '作詞／' + state.lyricist, state.composer && '作曲／' + state.composer].filter(Boolean).join('　　');
+    if (credits) {
+      c.font = `700 26px ${SANS}`;
+      outlinedText(c, credits, cx, cy + 128, '#e8ebff', '#101540', 7);
+    }
+    c.restore();
+  }
+
+  function drawKaraokeLine(c, line, x, y, align, p) {
+    let size = 58;
+    c.font = `900 ${size}px ${SANS}`;
+    let w = c.measureText(line.text).width;
+    const maxW = W - 120;
+    if (w > maxW) { size *= maxW / w; c.font = `900 ${size}px ${SANS}`; w = c.measureText(line.text).width; }
+    const sx = align === 'left' ? x : x - w;
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    // not yet sung: white fill with dark outline
+    outlinedText(c, line.text, sx, y, '#ffffff', '#0e1440', 11);
+    if (p > 0) {
+      // sung part: voice colour with white outline, wiped left→right
+      c.save();
+      c.beginPath();
+      c.rect(sx - 12, y - size * 1.2, p >= 1 ? w + 24 : 12 + w * p, size * 1.7);
+      c.clip();
+      outlinedText(c, line.text, sx, y, VOICE[line.voice], '#ffffff', 11);
+      c.restore();
+    }
+  }
+
+  function drawLyrics(c, t) {
+    const lines = state.lines;
+    if (!lines.length) return;
+    const { intro, dur } = timeline();
+    const band = state.mq.on && state.mq.text.trim() && state.mq.pos === 'bottom' ? 56 : 0;
+    const y1 = H - 64 - band, y0 = y1 - 88;
+    const rows = [{ x: 64, y: y0, align: 'left' }, { x: W - 64, y: y1, align: 'right' }];
+    const put = (i, p) => { if (lines[i]) { const r = rows[i % 2]; drawKaraokeLine(c, lines[i], r.x, r.y, r.align, p); } };
+
+    if (t < intro) {
+      if (t < 0.8) return;
+      put(0, 0); put(1, 0);
+      // KTV count-in dots
+      if (t >= intro - 3) {
+        const left = Math.ceil((intro - t) / 0.75);
+        for (let i = 0; i < Math.min(4, left); i++) {
+          c.beginPath(); c.arc(76 + i * 32, y0 - 66, 10, 0, Math.PI * 2);
+          c.fillStyle = VOICE[lines[0].voice]; c.fill();
+          c.lineWidth = 3; c.strokeStyle = '#ffffff'; c.stroke();
+        }
+      }
+      return;
+    }
+    let k = Math.floor((t - intro) / dur);
+    if (k >= lines.length) { put(lines.length - 1, 1); if (lines.length > 1) put(lines.length - 2, 1); return; }
+    const p = clamp((t - intro - k * dur) / (dur * 0.9), 0, 1);
+    put(k, p);
+    if (k + 1 < lines.length) put(k + 1, 0); else if (k > 0) put(k - 1, 1);
+  }
+
+  function drawMarquee(c, t) {
+    const mq = state.mq;
+    if (!mq.on || !mq.text.trim()) return;
+    const bh = 52, by = mq.pos === 'top' ? 0 : H - bh;
+    c.fillStyle = 'rgba(0,0,0,.58)'; c.fillRect(0, by, W, bh);
+    c.fillStyle = 'rgba(255,210,63,.55)';
+    c.fillRect(0, mq.pos === 'top' ? by + bh - 2 : by, W, 2);
+    c.font = `700 30px ${SANS}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+    const unit = mq.text.trim() + '　　　　';
+    const uw = c.measureText(unit).width;
+    const d = t * mq.speed;
+    let x = W - d;
+    if (x < 0) x = -((d - W) % uw);
+    for (; x < W; x += uw) outlinedText(c, unit, x, by + bh / 2 + 1, mq.color, 'rgba(0,0,0,.8)', 5);
+    c.textBaseline = 'alphabetic';
+  }
+
+  function render(c, t) {
+    const tl = timeline();
+    c.save();
+    currentScene().draw(c, t, tl.total);
+    c.restore();
+    if (state.vhs) drawVHS(c, t);
+    drawTitleCard(c, t);
+    drawLyrics(c, t);
+    drawMarquee(c, t);
+  }
+
+  /* ---------- UI: scenes ---------- */
+  const sceneBox = $('scenes');
+  const sceneButtons = [];
+  scenes.forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'scene'; b.dataset.scene = s.id;
+    const tc = document.createElement('canvas'); tc.width = 160; tc.height = 120;
+    const label = document.createElement('span'); label.textContent = s.name;
+    b.append(tc, label);
+    b.addEventListener('click', () => selectScene(s.id));
+    sceneBox.append(b); sceneButtons.push(b);
+    s.thumb = tc;
+  });
+  const up = document.createElement('label');
+  up.className = 'scene btn'; up.dataset.scene = 'upload';
+  up.innerHTML = '<div class="up-art" aria-hidden="true">＋</div><span id="upName">上傳影片／照片</span><input type="file" id="upload" accept="video/*,image/*">';
+  sceneBox.append(up); sceneButtons.push(up);
+
+  function selectScene(id) {
+    state.scene = id;
+    sceneButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scene === id)));
+  }
+  function drawThumbs() {
+    const off = document.createElement('canvas'); off.width = W; off.height = H;
+    const oc = off.getContext('2d');
+    scenes.forEach(s => { oc.save(); s.draw(oc, 4, 30); oc.restore(); s.thumb.getContext('2d').drawImage(off, 0, 0, 160, 120); });
+  }
+
+  $('upload').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (media.el && media.el.src) URL.revokeObjectURL(media.el.src);
+    const url = URL.createObjectURL(f);
+    if (f.type.startsWith('image/')) {
+      const img = new Image(); img.src = url;
+      media.el = img; media.kind = 'image';
+    } else {
+      const v = document.createElement('video');
+      v.src = url; v.muted = true; v.loop = true; v.playsInline = true;
+      v.play().catch(() => {});
+      media.el = v; media.kind = 'video';
+    }
+    $('upName').textContent = f.name.length > 14 ? f.name.slice(0, 12) + '…' : f.name;
+    selectScene('upload');
+    state.t = 0;
+  });
+
+  /* ---------- UI: form ---------- */
+  function parseLyrics() {
+    state.defVoice = $('defVoice').value;
+    state.lines = $('lyrics').value.split('\n').map(s => s.trim()).filter(Boolean).map(s => {
+      const m = s.match(/^(男|女|合)\s*[:：]\s*/);
+      const voice = m ? { 男: 'm', 女: 'f', 合: 'd' }[m[1]] : state.defVoice;
+      return { text: m ? s.slice(m[0].length) : s, voice };
+    }).filter(l => l.text);
+  }
+  function readForm() {
+    state.title = $('title').value.trim();
+    state.singer = $('singer').value.trim();
+    state.lyricist = $('lyricist').value.trim();
+    state.composer = $('composer').value.trim();
+    state.vhs = $('vhs').checked;
+    state.dur = parseFloat($('dur').value);
+    state.len15 = document.querySelector('input[name="length"]:checked').value === '15';
+    state.mq.on = $('mqOn').checked;
+    state.mq.text = $('mqText').value;
+    state.mq.pos = document.querySelector('input[name="mqPos"]:checked').value;
+    state.mq.speed = parseFloat($('mqSpeed').value);
+    $('mqSpeedOut').textContent = state.mq.speed;
+    parseLyrics();
+
+    const tl = timeline();
+    $('dur').disabled = state.len15;
+    $('durOut').textContent = tl.dur.toFixed(1) + ' 秒';
+    if (state.t > tl.total) state.t = 0;
+
+    const prevStart = music.start;
+    music.start = parseTime($('musicStart').value);
+    music.vol = parseInt($('musicVol').value, 10) / 100;
+    music.fade = $('musicFade').checked;
+    $('musicVolOut').textContent = Math.round(music.vol * 100) + '%';
+    $('segOut').textContent = `${fmtClock(music.start)} – ${fmtClock(music.start + tl.total)}`;
+    if (music.start !== prevStart) musicSeek(state.t);
+    setMusicSource(document.querySelector('input[name="musicSrc"]:checked').value);
+  }
+  document.querySelector('.controls').addEventListener('input', readForm);
+  document.querySelector('.controls').addEventListener('change', readForm);
+
+  const SW = [['#ffd23f', '金黃'], ['#ffffff', '白'], ['#5ef2ff', '青'], ['#ff7ac0', '粉紅']];
+  SW.forEach(([col, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'swatch'; b.style.background = col;
+    b.setAttribute('aria-label', '跑馬燈顏色：' + name);
+    b.setAttribute('aria-pressed', String(col === state.mq.color));
+    b.addEventListener('click', () => {
+      state.mq.color = col;
+      document.querySelectorAll('.swatch').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    });
+    $('swatches').append(b);
+  });
+
+  /* ---------- background music ---------- */
+  // The music, when present, is the master clock: MV time = music time − start,
+  // so lyrics stay locked to the audio even if YouTube buffers.
+  const music = {
+    src: 'none', start: 0, vol: 0.8, fade: true,
+    audio: null, ac: null, gain: null, dest: null,
+    yt: null, ytReady: false, ytVol: -1,
+  };
+  function parseTime(s) {
+    s = String(s).trim().replace('：', ':');
+    if (!s) return 0;
+    const parts = s.split(':').map(Number);
+    if (parts.some(n => !isFinite(n) || n < 0)) return 0;
+    return parts.reduce((acc, n) => acc * 60 + n, 0);
+  }
+  function fmtClock(s) {
+    s = Math.max(0, s);
+    const m = Math.floor(s / 60), sec = s - m * 60;
+    return m + ':' + (sec < 10 ? '0' : '') + (Number.isInteger(sec) ? sec : sec.toFixed(1));
+  }
+  const musicStatus = msg => { $('musicStatus').textContent = msg; };
+
+  function setMusicSource(src) {
+    if (src === music.src) return;
+    musicPause();
+    music.src = src;
+    $('ytBlock').hidden = src !== 'yt';
+    $('fileBlock').hidden = src !== 'file';
+    $('musicCommon').hidden = src === 'none';
+    musicStatus('');
+    if (src === 'yt' && location.protocol === 'file:') {
+      musicStatus('YouTube 只能在 http(s) 網址下使用，請開啟 GitHub Pages 上的網站。');
+    }
+    if (musicActive()) { musicSeek(state.t); if (state.playing) musicPlay(); }
+  }
+  function musicActive() {
+    return (music.src === 'file' && !!music.audio) || (music.src === 'yt' && music.ytReady);
+  }
+  // Current MV time according to the music, or null while it isn't actually playing.
+  function musicTime() {
+    if (music.src === 'file' && music.audio && !music.audio.paused && !music.audio.ended) return music.audio.currentTime - music.start;
+    if (music.src === 'yt' && music.ytReady && music.yt.getPlayerState() === 1) return music.yt.getCurrentTime() - music.start;
+    return null;
+  }
+  function musicEnded() {
+    if (music.src === 'file' && music.audio) return music.audio.ended;
+    if (music.src === 'yt' && music.ytReady) return music.yt.getPlayerState() === 0;
+    return false;
+  }
+  function musicSeek(t) {
+    if (music.src === 'file' && music.audio) { try { music.audio.currentTime = music.start + t; } catch (_) {} }
+    if (music.src === 'yt' && music.ytReady) music.yt.seekTo(music.start + t, true);
+  }
+  function musicPlay() {
+    if (music.src === 'file' && music.audio) { ensureAudioGraph(); music.ac.resume(); music.audio.play().catch(() => {}); }
+    if (music.src === 'yt' && music.ytReady) music.yt.playVideo();
+  }
+  function musicPause() {
+    if (music.audio) music.audio.pause();
+    if (music.ytReady) music.yt.pauseVideo();
+  }
+  function musicLevel(t, total) {
+    let g = music.vol;
+    if (music.fade) g *= clamp(t / 1, 0, 1) * clamp((total - t) / 1.5, 0, 1);
+    if (music.src === 'file' && music.gain) music.gain.gain.value = g;
+    if (music.src === 'yt' && music.ytReady) {
+      const v = Math.round(g * 100);
+      if (v !== music.ytVol) { music.yt.setVolume(v); music.ytVol = v; }
+    }
+  }
+  function waitForMusic(ms) {
+    return new Promise(res => {
+      const t0 = performance.now();
+      (function poll() {
+        if (musicTime() !== null) return res(true);
+        if (performance.now() - t0 > ms) return res(false);
+        setTimeout(poll, 50);
+      })();
+    });
+  }
+
+  // Uploaded audio file → Web Audio graph, so it can be both heard and recorded.
+  function ensureAudioGraph() {
+    if (music.ac) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    music.ac = new AC();
+    music.gain = music.ac.createGain();
+    music.dest = music.ac.createMediaStreamDestination();
+    music.gain.connect(music.ac.destination);
+    music.gain.connect(music.dest);
+  }
+  $('audioFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    ensureAudioGraph();
+    if (music.audio) { music.audio.pause(); URL.revokeObjectURL(music.audio.src); }
+    const a = new Audio(URL.createObjectURL(f));
+    a.preload = 'auto';
+    music.ac.createMediaElementSource(a).connect(music.gain);
+    music.audio = a;
+    $('audioName').textContent = f.name;
+    a.addEventListener('loadedmetadata', () => {
+      musicStatus(`音檔長度 ${fmtClock(a.duration)}`);
+      if (music.start + timeline().total > a.duration) musicStatus(`音檔只有 ${fmtClock(a.duration)}，這個開始時間會讓音樂提早結束。`);
+    }, { once: true });
+    a.addEventListener('error', () => musicStatus('這個檔案無法播放，請換成 MP3、M4A 或 WAV。'), { once: true });
+    state.t = 0; restartMedia(); musicSeek(0); musicPlay(); setPlaying(true);
+  });
+
+  // YouTube: official IFrame player (kept visible, as YouTube requires).
+  function parseYouTubeId(url) {
+    url = url.trim();
+    const m = url.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);
+    if (m) return m[1];
+    return /^[\w-]{11}$/.test(url) ? url : null;
+  }
+  let ytApi = null;
+  function loadYouTubeApi() {
+    if (window.YT && window.YT.Player) return Promise.resolve();
+    if (ytApi) return ytApi;
+    ytApi = new Promise((resolve, reject) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) prev(); resolve(); };
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.onerror = () => { ytApi = null; reject(new Error('api')); };
+      document.head.append(s);
+    });
+    return ytApi;
+  }
+  const YT_ERRORS = {
+    2: '網址裡的影片代碼不正確。',
+    5: '這部影片無法在網頁播放器中播放。',
+    100: '找不到這部影片（可能已刪除或設為私人）。',
+    101: '影片擁有者不允許嵌入播放，請換一部影片。',
+    150: '影片擁有者不允許嵌入播放，請換一部影片。',
+    153: 'YouTube 需要在 http(s) 網址下使用，請開啟 GitHub Pages 上的網站。',
+  };
+  async function loadYouTube() {
+    const id = parseYouTubeId($('ytUrl').value);
+    if (!id) { musicStatus('看不懂這個網址，請貼上 youtube.com/watch?v=… 或 youtu.be/… 的連結。'); return; }
+    musicStatus('載入中…');
+    try { await loadYouTubeApi(); } catch (_) { musicStatus('無法連上 YouTube，請檢查網路後再試。'); return; }
+    const onReadyToPlay = () => {
+      music.ytReady = true; music.ytVol = -1;
+      state.t = 0; restartMedia(); musicSeek(0); musicPlay(); setPlaying(true);
+    };
+    if (music.yt) {
+      music.ytReady = false;
+      music.yt.cueVideoById({ videoId: id, startSeconds: music.start });
+      setTimeout(onReadyToPlay, 300);
+      return;
+    }
+    music.yt = new YT.Player('ytPlayer', {
+      videoId: id,
+      playerVars: { playsinline: 1, rel: 0, start: Math.floor(music.start) },
+      events: {
+        onReady: onReadyToPlay,
+        onError: e => { musicStatus(YT_ERRORS[e.data] || `YouTube 播放錯誤（代碼 ${e.data}）。`); },
+        onStateChange: e => {
+          if (e.data === 1) {
+            const d = music.yt.getVideoData ? music.yt.getVideoData() : null;
+            musicStatus('已載入：' + ((d && d.title) || 'YouTube 影片'));
+          }
+        },
+      },
+    });
+  }
+  $('ytLoad').addEventListener('click', loadYouTube);
+  $('ytUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); loadYouTube(); } });
+
+  /* ---------- transport ---------- */
+  const playBtn = $('playBtn');
+  function setPlaying(on) {
+    state.playing = on;
+    playBtn.textContent = on ? '❚❚' : '▶';
+    playBtn.setAttribute('aria-label', on ? '暫停' : '播放');
+    if (media.kind === 'video' && media.el) on ? media.el.play().catch(() => {}) : media.el.pause();
+    if (musicActive()) {
+      if (on) { musicSeek(state.t); musicPlay(); } else musicPause();
+    }
+  }
+  function restartAll() { state.t = 0; restartMedia(); musicSeek(0); }
+  playBtn.addEventListener('click', () => setPlaying(!state.playing));
+  $('restartBtn').addEventListener('click', () => { restartAll(); setPlaying(true); });
+  $('seek').addEventListener('input', e => {
+    state.t = (e.target.value / 1000) * timeline().total;
+    if (media.kind === 'video' && media.el && media.el.duration) media.el.currentTime = state.t % media.el.duration;
+    musicSeek(state.t);
+  });
+
+  /* ---------- recording ---------- */
+  let recorder = null, recChunks = [], recMime = '', recBlob = null, recUrl = '', recCapture = null;
+  function pickMime(withAudio) {
+    if (!window.MediaRecorder) return '';
+    const list = withAudio
+      ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      : ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    return list.find(m => MediaRecorder.isTypeSupported(m)) || '';
+  }
+  const recBtn = $('recBtn');
+  if (!pickMime(false) || !cv.captureStream) {
+    recBtn.disabled = true;
+    $('recHint').textContent = '這個瀏覽器不支援影片錄製，請改用最新版 Chrome、Edge 或 Safari。';
+  }
+  recBtn.addEventListener('click', () => (recorder ? stopRecording() : startRecording()));
+  const recStatus = msg => { $('recHint').textContent = msg; };
+  const REC_HINT = $('recHint').textContent;
+
+  async function startRecording() {
+    if (recBtn.dataset.busy) return;
+    let audioTrack = null;
+    if (music.src === 'yt' && music.ytReady) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        recStatus('這個瀏覽器錄不到 YouTube 的聲音，請用電腦版 Chrome 或 Edge，或改用「上傳音檔」。');
+        return;
+      }
+      try {
+        recCapture = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
+          preferCurrentTab: true, selfBrowserSurface: 'include', systemAudio: 'include',
+        });
+      } catch (_) {
+        recStatus('沒有分享分頁，所以沒有開始錄製。');
+        return;
+      }
+      recCapture.getVideoTracks().forEach(t => t.stop()); // only the tab's audio is needed
+      audioTrack = recCapture.getAudioTracks()[0] || null;
+      if (!audioTrack) {
+        recCapture = null;
+        recStatus('沒有收到聲音。請再按一次錄製，分享「這個分頁」並勾選「同時分享分頁音訊」。');
+        return;
+      }
+    } else if (music.src === 'file' && music.audio) {
+      ensureAudioGraph();
+      await music.ac.resume();
+      audioTrack = music.dest.stream.getAudioTracks()[0];
+    }
+
+    const tracks = [cv.captureStream(30).getVideoTracks()[0]];
+    if (audioTrack) tracks.push(audioTrack);
+    const stream = new MediaStream(tracks);
+    recMime = pickMime(!!audioTrack);
+    try {
+      recorder = new MediaRecorder(stream, { mimeType: recMime, videoBitsPerSecond: 6_000_000, audioBitsPerSecond: 192_000 });
+    } catch (_) {
+      recorder = new MediaRecorder(stream); recMime = recorder.mimeType || 'video/webm';
+    }
+    recChunks = [];
+    recorder.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+    recorder.onstop = finishRecording;
+
+    recBtn.dataset.on = 'true'; recBtn.textContent = '■ 停止錄製';
+    $('seek').disabled = true; playBtn.disabled = true; $('restartBtn').disabled = true;
+
+    // Cue everything at 0 and hold the picture until the music is really playing.
+    state.cueing = true;
+    restartAll(); setPlaying(true);
+    if (musicActive()) {
+      recStatus('準備音樂中…');
+      const ok = await waitForMusic(6000);
+      if (!ok) {
+        state.cueing = false;
+        recStatus('音樂沒有開始播放，請按 ▶ 確認音樂能播放後再錄一次。');
+        recorder.onstop = null; recorder = null;
+        if (recCapture) { recCapture.getTracks().forEach(t => t.stop()); recCapture = null; }
+        recBtn.dataset.on = 'false'; recBtn.textContent = '● 錄製 MV';
+        $('seek').disabled = false; playBtn.disabled = false; $('restartBtn').disabled = false;
+        return;
+      }
+    }
+    recStatus(REC_HINT);
+    recorder.start(500);
+    state.cueing = false;
+    $('recBadge').hidden = false;
+  }
+  function stopRecording() {
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+  }
+  function finishRecording() {
+    const type = (recMime || 'video/webm').split(';')[0];
+    recBlob = new Blob(recChunks, { type });
+    if (recUrl) URL.revokeObjectURL(recUrl);
+    recUrl = URL.createObjectURL(recBlob);
+    recorder = null;
+    if (recCapture) { recCapture.getTracks().forEach(t => t.stop()); recCapture = null; }
+    recBtn.dataset.on = 'false'; recBtn.textContent = '● 錄製 MV';
+    $('recBadge').hidden = true;
+    $('seek').disabled = false; playBtn.disabled = false; $('restartBtn').disabled = false;
+    $('resultPanel').hidden = false;
+    $('resultVideo').src = recUrl;
+    const ext = type.includes('mp4') ? 'MP4' : 'WebM';
+    const secs = Math.round(timeline().total);
+    $('resultMeta').textContent = `${ext} · 960×720 · 約 ${secs} 秒 · ${(recBlob.size / 1048576).toFixed(1)} MB`;
+    $('saveStatus').textContent = '';
+    restartAll();
+    if (state.playing && musicActive()) musicPlay();
+  }
+
+  $('saveBtn').addEventListener('click', async () => {
+    if (!recBlob) return;
+    const ext = recBlob.type.includes('mp4') ? 'mp4' : 'webm';
+    const base = (state.title || 'ktv-mv').replace(/[\\/:*?"<>|]/g, '').slice(0, 60) || 'ktv-mv';
+    const filename = `${base}-KTV.${ext}`;
+    let dl = null;
+    try { if (window.claude && window.claude.use) dl = await window.claude.use('downloads'); } catch (_) {}
+    if (dl) {
+      try {
+        await dl.save({ filename, data: recBlob });
+        $('saveStatus').textContent = '已下載：' + filename;
+      } catch (e) {
+        const code = e && e.code;
+        $('saveStatus').textContent =
+          code === 'declined' ? '已取消下載。' :
+          code === 'rate_limited' ? '已有一個下載確認視窗，請先處理後再試。' :
+          '這個檢視環境無法下載檔案，請在瀏覽器中直接開啟本頁面。';
+      }
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = recUrl; a.download = filename; document.body.append(a); a.click(); a.remove();
+    $('saveStatus').textContent = '已下載：' + filename;
+  });
+
+  /* ---------- main loop ---------- */
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    const tl = timeline();
+    let waiting = false;
+    if (state.cueing) {
+      state.t = 0;
+    } else if (state.playing) {
+      if (musicActive()) {
+        const mt = musicTime();
+        if (mt === null) waiting = true; // hold the picture while the music buffers
+        else {
+          // run on the frame clock, but snap back to the music if they drift apart
+          state.t += dt;
+          if (Math.abs(state.t - mt) > 0.25) state.t = Math.max(0, mt);
+        }
+        if (musicEnded()) state.t = tl.total;
+      } else {
+        state.t += dt;
+      }
+      if (state.t >= tl.total) {
+        if (recorder) { state.t = tl.total; stopRecording(); musicPause(); }
+        else { restartAll(); if (musicActive()) musicPlay(); }
+      }
+    }
+    if (musicActive()) musicLevel(state.t, tl.total);
+    render(ctx, state.t);
+    $('timeLabel').textContent = `${fmt(state.t)} / ${fmt(tl.total)}` + (waiting ? ' ⋯' : '');
+    if (!$('seek').matches(':active')) $('seek').value = Math.round((state.t / tl.total) * 1000);
+    if (recorder) $('recTime').textContent = fmt(state.t);
+    requestAnimationFrame(frame);
+  }
+
+  readForm();
+  selectScene('sunset');
+  drawThumbs();
+  // Wait (briefly) for the web fonts so the first frames don't flash a fallback face.
+  const fontsReady = document.fonts ? Promise.all([
+    document.fonts.load(`900 58px "Noto Sans TC"`, '海風月光'),
+    document.fonts.load(`900 84px "Noto Serif TC"`, '港邊的月光'),
+  ]).catch(() => {}) : Promise.resolve();
+  Promise.race([fontsReady, new Promise(r => setTimeout(r, 2500))]).then(() => {
+    last = performance.now();
+    requestAnimationFrame(frame);
+  });
+})();
+</script>
+</body>
+</html>
